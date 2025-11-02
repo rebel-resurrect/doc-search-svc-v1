@@ -1,0 +1,10 @@
+# Generated test data
+data/*.json
+
+# Test reports
+reports/*.json
+reports/*.html
+
+# Temporary files
+*.tmp
+*.log

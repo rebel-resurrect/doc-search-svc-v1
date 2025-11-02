@@ -15,6 +15,9 @@ Rails.application.routes.draw do
 
       # Document CRUD endpoints
       resources :documents, only: [:create, :show, :destroy]
+
+      # Bulk operations (test/development only)
+      resource :bulk_documents, only: [:create, :destroy]
     end
   end
 

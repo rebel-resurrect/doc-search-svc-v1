@@ -184,11 +184,22 @@ Controllers → Services → Models → Database
 
 ## Testing
 
-The application has comprehensive test coverage across:
+The application has comprehensive test coverage across multiple levels:
+
+### Unit & Integration Tests
 
 - **Model Tests**: Validations and scopes
 - **Service Tests**: Business logic and data operations
 - **Controller Tests**: HTTP responses and API behavior
+
+### Test Automation Framework
+
+End-to-end testing and performance benchmarking tools located in `test-automation/`:
+
+- **Smoke Tests**: 8 automated E2E tests covering all API endpoints
+- **Load Testing**: Configurable data generation and bulk upload
+- **Test Management**: Unified CLI for setup, generation, seeding, and teardown
+
 
 ### Test Suite Structure
 
@@ -208,9 +219,12 @@ spec/
     └── documents.rb
 ```
 
-### Running Specific Tests
+### Running Unit Tests
 
 ```bash
+# Run all unit tests
+bundle exec rspec
+
 # Run controller tests only
 bundle exec rspec spec/controllers
 
@@ -219,6 +233,46 @@ bundle exec rspec spec/services/document_service_spec.rb
 
 # Run tests matching a pattern
 bundle exec rspec --example "search documents"
+```
+
+### Running Smoke Tests
+```bash
+# Generate test data first
+./test-automation/test-mgmt full smoke
+
+# Quick E2E verification
+./test-automation/scripts/smoke_test.sh
+```
+
+#### Sample report
+```
+{
+  "timestamp": "2025-11-02T17:06:35Z",
+  "total_tests": 18,
+  "passed": 18,
+  "failed": 0,
+  "pass_rate": 100.00,
+  "results": [
+    "PASS: Health check endpoint returns 200",
+    "PASS: Health check returns 'Hello World'",
+    "PASS: Service name is present",
+    "PASS: Document creation returns 201",
+    "PASS: Created document has an ID",
+    "PASS: Document retrieval returns 200",
+    "PASS: Retrieved document has correct title",
+    "PASS: Retrieved document has correct tenant_id",
+    "PASS: Search returns 200",
+    "PASS: Search returns result count",
+    "PASS: Search returns correct query",
+    "PASS: Cannot access document from different tenant",
+    "PASS: Returns 400 for missing tenant_id",
+    "PASS: Returns 400 for missing query parameter",
+    "PASS: Bulk upload returns 201",
+    "PASS: All 3 documents uploaded successfully",
+    "PASS: Document deletion returns 200",
+    "PASS: Deleted document returns 404"
+  ]
+}
 ```
 
 ## Docker Deployment
@@ -307,6 +361,16 @@ The service implements strict tenant isolation:
 - Extensible architecture for adding services (Redis, Elasticsearch)
 - Health checks and monitoring
 - Comprehensive deployment documentation
+
+**CHECKPOINT 4 - COMPLETED (Test Automation)**
+
+- Complete test automation framework in `test-automation/`
+- Bulk upload API for test data (test/dev environments only)
+- Configurable data generation with 5 profiles (smoke to xlarge)
+- `test-mgmt` tool for setup/generate/seed/teardown
+- Automated smoke tests (8 E2E test cases)
+- JSON reports for test results and benchmarks
+- Extensible for CI/CD integration
 
 ## Future Enhancements
 

@@ -1,0 +1,108 @@
+{
+  "profiles": {
+    "smoke": {
+      "description": "Quick smoke test with minimal data",
+      "tenants": {
+        "count": 2,
+        "prefix": "smoke_tenant"
+      },
+      "documents": {
+        "min_per_tenant": 5,
+        "max_per_tenant": 10,
+        "content": {
+          "min_lines": 3,
+          "max_lines": 10,
+          "words_per_line": 10
+        }
+      }
+    },
+    "small": {
+      "description": "Small dataset for basic testing",
+      "tenants": {
+        "count": 5,
+        "prefix": "test_tenant"
+      },
+      "documents": {
+        "min_per_tenant": 50,
+        "max_per_tenant": 100,
+        "content": {
+          "min_lines": 5,
+          "max_lines": 20,
+          "words_per_line": 12
+        }
+      }
+    },
+    "medium": {
+      "description": "Medium dataset for load testing",
+      "tenants": {
+        "count": 10,
+        "prefix": "load_tenant"
+      },
+      "documents": {
+        "min_per_tenant": 500,
+        "max_per_tenant": 1000,
+        "content": {
+          "min_lines": 10,
+          "max_lines": 50,
+          "words_per_line": 15
+        }
+      }
+    },
+    "large": {
+      "description": "Large dataset for performance testing",
+      "tenants": {
+        "count": 50,
+        "prefix": "perf_tenant"
+      },
+      "documents": {
+        "min_per_tenant": 1000,
+        "max_per_tenant": 5000,
+        "content": {
+          "min_lines": 20,
+          "max_lines": 100,
+          "words_per_line": 20
+        }
+      }
+    },
+    "xlarge": {
+      "description": "Extra large dataset for stress testing",
+      "tenants": {
+        "count": 100,
+        "prefix": "stress_tenant"
+      },
+      "documents": {
+        "min_per_tenant": 5000,
+        "max_per_tenant": 10000,
+        "content": {
+          "min_lines": 50,
+          "max_lines": 200,
+          "words_per_line": 25
+        }
+      }
+    }
+  },
+  "test_queries": [
+    "document",
+    "search",
+    "service",
+    "data",
+    "test",
+    "performance",
+    "query",
+    "result",
+    "system",
+    "information"
+  ],
+  "sample_titles": [
+    "Technical Documentation",
+    "User Guide",
+    "API Reference",
+    "System Architecture",
+    "Performance Report",
+    "Data Analysis",
+    "Research Paper",
+    "Product Specification",
+    "Development Notes",
+    "Test Results"
+  ]
+}
