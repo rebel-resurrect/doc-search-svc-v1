@@ -29,13 +29,42 @@ This service demonstrates enterprise-grade architectural patterns including:
 
 ## Quick Start
 
-### 1. Install Dependencies
+### Option 1: Docker (Recommended)
+
+The easiest way to get started! Requires Docker Desktop or Docker Engine.
+
+```bash
+# Start all services (builds on first run)
+./search-svc-v1 start
+
+# Check status
+./search-svc-v1 status
+
+# View logs
+./search-svc-v1 logs
+
+# Run tests
+./search-svc-v1 test
+
+# Stop services
+./search-svc-v1 stop
+```
+
+The API will be available at `http://localhost:3000`
+
+See [DOCKER_DEPLOYMENT.md](DOCKER_DEPLOYMENT.md) for comprehensive Docker documentation.
+
+### Option 2: Local Development (Without Docker)
+
+Requires Ruby 3.4+, PostgreSQL, and Bundler installed locally.
+
+#### 1. Install Dependencies
 
 ```bash
 bundle install
 ```
 
-### 2. Database Setup
+#### 2. Database Setup
 
 ```bash
 # Create the database
@@ -45,7 +74,7 @@ rails db:create
 rails db:migrate
 ```
 
-### 3. Run Tests
+#### 3. Run Tests
 
 ```bash
 # Run all tests
@@ -57,7 +86,7 @@ bundle exec rspec --format documentation
 
 All 65 tests should pass!
 
-### 4. Start the Server
+#### 4. Start the Server
 
 ```bash
 rails server
@@ -65,7 +94,7 @@ rails server
 
 The API will be available at `http://localhost:3000`
 
-### 5. Test the API
+### Test the API
 
 #### Health Check
 ```bash
@@ -192,6 +221,55 @@ bundle exec rspec spec/services/document_service_spec.rb
 bundle exec rspec --example "search documents"
 ```
 
+## Docker Deployment
+
+The service is fully containerized and includes a management script for easy operations.
+
+### search-svc-v1 Management Tool
+
+The `search-svc-v1` bash script provides a unified interface for all Docker operations:
+
+```bash
+# Service management
+./search-svc-v1 start        # Start all containers
+./search-svc-v1 stop         # Stop all containers
+./search-svc-v1 restart      # Restart all containers
+./search-svc-v1 status       # Show service health status
+
+# Development
+./search-svc-v1 logs [svc]   # View logs (all or specific service)
+./search-svc-v1 shell        # Open bash in app container
+./search-svc-v1 console      # Open Rails console
+./search-svc-v1 test         # Run RSpec tests
+
+# Database operations
+./search-svc-v1 db:migrate   # Run migrations
+./search-svc-v1 db:reset     # Reset database (destroys data)
+./search-svc-v1 db:seed      # Seed database
+
+# Utilities
+./search-svc-v1 cleanup      # Remove containers and volumes
+./search-svc-v1 exec <cmd>   # Execute custom command
+```
+
+### Container Architecture
+
+- **app**: Rails API application (Port 3000)
+- **postgres**: PostgreSQL 16 database (Port 5432)
+- **Network**: Isolated bridge network for container communication
+- **Volumes**: Persistent storage for database, gems, and cache
+
+### Adding New Services
+
+The infrastructure is designed to be extensible. To add services like Redis or Elasticsearch:
+
+1. Add service definition to `docker-compose.yml`
+2. Update `.env` with configuration
+3. Add health checks to `search-svc-v1` script
+4. Update documentation
+
+See [DOCKER_DEPLOYMENT.md](DOCKER_DEPLOYMENT.md) for detailed examples of adding Redis and Elasticsearch.
+
 ## Multi-Tenancy
 
 The service implements strict tenant isolation:
@@ -218,6 +296,17 @@ The service implements strict tenant isolation:
 - Service layer for business logic
 - Comprehensive test coverage for all endpoints
 - All tests passing
+
+**CHECKPOINT 3 - COMPLETED (Docker Deployment)**
+
+- Full Docker containerization with Docker Compose
+- `search-svc-v1` management script for all operations
+- PostgreSQL container with persistent volumes
+- Development and production Dockerfiles
+- Environment-based configuration (.env files)
+- Extensible architecture for adding services (Redis, Elasticsearch)
+- Health checks and monitoring
+- Comprehensive deployment documentation
 
 ## Future Enhancements
 

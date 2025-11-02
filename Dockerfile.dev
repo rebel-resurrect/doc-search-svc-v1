@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1
+# Development Dockerfile for Document Search Service
+
+ARG RUBY_VERSION=3.4.1
+FROM ruby:$RUBY_VERSION-slim
+
+# Install dependencies
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+    build-essential \
+    curl \
+    git \
+    libpq-dev \
+    libvips \
+    postgresql-client \
+    vim \
+    && rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+# Set working directory
+WORKDIR /rails
+
+# Install gems
+COPY Gemfile Gemfile.lock ./
+RUN bundle install
+
+# Copy application code
+COPY . .
+
+# Expose port
+EXPOSE 3000
+
+# Create entrypoint script
+RUN chmod +x /rails/bin/docker-entrypoint
+
+# Default command
+CMD ["bash"]
