@@ -19,20 +19,21 @@ module Api
         service = DocumentService.new
         result = service.search_documents(query, tenant_id)
 
-        render json: {
+        # Build response - results are already formatted as hashes
+        response = {
+          success: result[:success],
           query: result[:query],
           tenant_id: result[:tenant_id],
           count: result[:count],
-          results: result[:results].map do |doc|
-            {
-              id: doc.id,
-              title: doc.title,
-              content: doc.content.truncate(200),
-              tenant_id: doc.tenant_id,
-              created_at: doc.created_at
-            }
-          end
-        }, status: :ok
+          results: result[:results],
+          search_engine: result[:search_engine]
+        }
+
+        # Add Elasticsearch-specific metadata if present
+        response[:took_ms] = result[:took_ms] if result[:took_ms]
+        response[:max_score] = result[:max_score] if result[:max_score]
+
+        render json: response, status: :ok
       end
     end
   end

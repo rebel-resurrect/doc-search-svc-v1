@@ -63,7 +63,7 @@ RSpec.describe DocumentService, type: :service do
       result = service.search_documents("Ruby", tenant_id)
       expect(result[:success]).to be true
       expect(result[:count]).to eq(1)
-      expect(result[:results].first.title).to include("Ruby")
+      expect(result[:results].first[:title]).to include("Ruby")
     end
 
     it 'respects tenant isolation' do

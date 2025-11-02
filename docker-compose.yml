@@ -20,6 +20,78 @@ services:
     networks:
       - doc-search-network
 
+  # Elasticsearch Node 1 (Master-eligible, Data, Ingest)
+  elasticsearch-1:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: doc-search-es-1
+    environment:
+      - node.name=es-node-1
+      - cluster.name=doc-search-cluster
+      - discovery.seed_hosts=elasticsearch-2
+      - cluster.initial_master_nodes=es-node-1,es-node-2
+      - bootstrap.memory_lock=true
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+      - "ES_JAVA_OPTS=-XX:UseSVE=0 -Xms512m -Xmx512m"
+      - 'CLI_JAVA_OPTS=-XX:UseSVE=0'
+      - node.roles=master,data,ingest
+    # ulimits:
+    #   memlock:
+    #     soft: -1
+    #     hard: -1
+    #   nofile:
+    #     soft: 65536
+    #     hard: 65536
+    volumes:
+      - es_data_1:/usr/share/elasticsearch/data
+    ports:
+      - "${ES_PORT_1:-9200}:9200"
+      - "${ES_TRANSPORT_PORT_1:-9300}:9300"
+    networks:
+      - doc-search-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Elasticsearch Node 2 (Master-eligible, Data, Ingest)
+  elasticsearch-2:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: doc-search-es-2
+    environment:
+      - node.name=es-node-2
+      - cluster.name=doc-search-cluster
+      - discovery.seed_hosts=elasticsearch-1
+      - cluster.initial_master_nodes=es-node-1,es-node-2
+      - bootstrap.memory_lock=true
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+      - "ES_JAVA_OPTS=-XX:UseSVE=0 -Xms512m -Xmx512m"
+      - 'CLI_JAVA_OPTS=-XX:UseSVE=0'
+      - node.roles=master,data,ingest
+    # ulimits:
+    #   memlock:
+    #     soft: -1
+    #     hard: -1
+    #   nofile:
+    #     soft: 65536
+    #     hard: 65536
+    volumes:
+      - es_data_2:/usr/share/elasticsearch/data
+    ports:
+      - "${ES_PORT_2:-9201}:9200"
+      - "${ES_TRANSPORT_PORT_2:-9301}:9300"
+    networks:
+      - doc-search-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
   # Rails Application
   app:
     build:
@@ -38,6 +110,8 @@ services:
       DATABASE_NAME: ${POSTGRES_DB:-doc_search_svc_v1_development}
       RAILS_MAX_THREADS: ${RAILS_MAX_THREADS:-5}
       RAILS_LOG_TO_STDOUT: "true"
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-http://elasticsearch-1:9200,http://elasticsearch-2:9200}
+      ELASTICSEARCH_ENABLED: ${ELASTICSEARCH_ENABLED:-true}
     ports:
       - "${APP_PORT:-3000}:3000"
     volumes:
@@ -46,6 +120,10 @@ services:
       - rails_cache:/rails/tmp/cache
     depends_on:
       postgres:
+        condition: service_healthy
+      elasticsearch-1:
+        condition: service_healthy
+      elasticsearch-2:
         condition: service_healthy
     stdin_open: true
     tty: true
@@ -56,7 +134,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_period: 60s
 
 volumes:
   postgres_data:
@@ -64,6 +142,10 @@ volumes:
   bundle_cache:
     driver: local
   rails_cache:
+    driver: local
+  es_data_1:
+    driver: local
+  es_data_2:
     driver: local
 
 networks:

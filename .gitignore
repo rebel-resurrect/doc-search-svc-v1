@@ -35,3 +35,4 @@ DOCKER_DEPLOYMENT.md
 DOCKER_QUICK_REFERENCE.md
 test-automation/scripts/perf_benchmark.sh
 test-automation/README.md
+ELASTICSEARCH.md

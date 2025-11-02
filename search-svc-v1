@@ -132,6 +132,34 @@ show_status() {
             print_error "PostgreSQL: unhealthy"
         fi
 
+        # Check Elasticsearch Node 1
+        if curl -sf http://localhost:9200/_cluster/health &>/dev/null; then
+            local es_status=$(curl -s http://localhost:9200/_cluster/health | grep -o '"status":"[^"]*"' | cut -d'"' -f4)
+            if [ "$es_status" = "green" ]; then
+                print_success "Elasticsearch Node 1: healthy (green)"
+            elif [ "$es_status" = "yellow" ]; then
+                print_warning "Elasticsearch Node 1: degraded (yellow)"
+            else
+                print_error "Elasticsearch Node 1: unhealthy (red)"
+            fi
+        else
+            print_error "Elasticsearch Node 1: unreachable"
+        fi
+
+        # Check Elasticsearch Node 2
+        if curl -sf http://localhost:9201/_cluster/health &>/dev/null; then
+            local es_status=$(curl -s http://localhost:9201/_cluster/health | grep -o '"status":"[^"]*"' | cut -d'"' -f4)
+            if [ "$es_status" = "green" ]; then
+                print_success "Elasticsearch Node 2: healthy (green)"
+            elif [ "$es_status" = "yellow" ]; then
+                print_warning "Elasticsearch Node 2: degraded (yellow)"
+            else
+                print_error "Elasticsearch Node 2: unhealthy (red)"
+            fi
+        else
+            print_error "Elasticsearch Node 2: unreachable"
+        fi
+
         # Check Rails app
         if curl -sf http://localhost:3000/up &>/dev/null; then
             print_success "Rails App: healthy"
@@ -143,6 +171,8 @@ show_status() {
         print_info "Endpoints:"
         echo "  - Health Check: http://localhost:3000/api/v1/hello"
         echo "  - API Base URL: http://localhost:3000/api/v1"
+        echo "  - Elasticsearch Node 1: http://localhost:9200"
+        echo "  - Elasticsearch Node 2: http://localhost:9201"
 
     else
         print_warning "No services are currently running."

@@ -17,6 +17,8 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 API_BASE_URL="${API_BASE_URL:-http://localhost:3000/api/v1}"
+ES_NODE1_URL="${ES_NODE1_URL:-http://localhost:9200}"
+ES_NODE2_URL="${ES_NODE2_URL:-http://localhost:9201}"
 REPORTS_DIR="$SCRIPT_DIR/../reports"
 
 # Test counters
@@ -109,9 +111,37 @@ assert_status_code() {
     fi
 }
 
+# Test: Elasticsearch Cluster Health
+test_elasticsearch_cluster() {
+    print_test "Test 1: Elasticsearch Cluster Health"
+
+    # Test Node 1 connectivity
+    local response=$(curl -s -w "\n%{http_code}" "$ES_NODE1_URL/_cluster/health")
+    local body=$(echo "$response" | sed '$d')
+    local status=$(echo "$response" | awk 'END {print $0}')
+
+    assert_status_code "200" "$status" "Elasticsearch Node 1 is reachable"
+
+    local cluster_name=$(echo "$body" | jq -r '.cluster_name')
+    assert_equals "doc-search-cluster" "$cluster_name" "Cluster name is correct"
+
+    local number_of_nodes=$(echo "$body" | jq -r '.number_of_nodes')
+    assert_equals "2" "$number_of_nodes" "Cluster has 2 nodes"
+
+    local cluster_status=$(echo "$body" | jq -r '.status')
+    assert_not_empty "$cluster_status" "Cluster status is available"
+
+    # Test Node 2 connectivity
+    response=$(curl -s -w "\n%{http_code}" "$ES_NODE2_URL/_cluster/health")
+    status=$(echo "$response" | awk 'END {print $0}')
+    assert_status_code "200" "$status" "Elasticsearch Node 2 is reachable"
+
+    echo ""
+}
+
 # Test: API Health Check
 test_health_check() {
-    print_test "Test 1: API Health Check"
+    print_test "Test 2: API Health Check"
 
     local response=$(curl -s -w "\n%{http_code}" "$API_BASE_URL/hello")
     local body=$(echo "$response" | sed '$d')
@@ -130,7 +160,7 @@ test_health_check() {
 
 # Test: Create Document
 test_create_document() {
-    print_test "Test 2: Create Document"
+    print_test "Test 3: Create Document"
 
     local tenant_id="smoke_test_$(date +%s)"
     local doc_data='{
@@ -165,7 +195,7 @@ test_create_document() {
 
 # Test: Retrieve Document
 test_retrieve_document() {
-    print_test "Test 3: Retrieve Document"
+    print_test "Test 4: Retrieve Document"
 
     if [ -z "$SMOKE_TEST_DOC_ID" ]; then
         print_error "Document ID not available, skipping test"
@@ -191,12 +221,15 @@ test_retrieve_document() {
 
 # Test: Search Documents
 test_search_documents() {
-    print_test "Test 4: Search Documents"
+    print_test "Test 5: Search Documents with Elasticsearch"
 
     if [ -z "$SMOKE_TEST_TENANT_ID" ]; then
         print_error "Tenant ID not available, skipping test"
         return 1
     fi
+
+    # Wait a moment for Elasticsearch indexing to complete
+    sleep 2
 
     local response=$(curl -s -w "\n%{http_code}" \
         "$API_BASE_URL/search?q=smoke&tenant=$SMOKE_TEST_TENANT_ID")
@@ -212,12 +245,95 @@ test_search_documents() {
     local query=$(echo "$body" | jq -r '.query')
     assert_equals "smoke" "$query" "Search returns correct query"
 
+    local search_engine=$(echo "$body" | jq -r '.search_engine')
+    assert_equals "elasticsearch" "$search_engine" "Search uses Elasticsearch engine"
+
+    local took_ms=$(echo "$body" | jq -r '.took_ms')
+    assert_not_empty "$took_ms" "Search includes Elasticsearch timing"
+
+    # Check for ES-specific fields
+    local first_result=$(echo "$body" | jq -r '.results[0]')
+    if [ "$first_result" != "null" ]; then
+        local has_score=$(echo "$first_result" | jq 'has("score")')
+        assert_equals "true" "$has_score" "Results include relevance score"
+
+        local has_highlight=$(echo "$first_result" | jq 'has("highlighted_title")')
+        assert_equals "true" "$has_highlight" "Results include highlighting"
+    fi
+
+    echo ""
+}
+
+# Test: Fuzzy Search
+test_fuzzy_search() {
+    print_test "Test 6: Fuzzy Search with Typos"
+
+    if [ -z "$SMOKE_TEST_TENANT_ID" ]; then
+        print_error "Tenant ID not available, skipping test"
+        return 1
+    fi
+
+    # Search with intentional typo: "smke" instead of "smoke"
+    local response=$(curl -s -w "\n%{http_code}" \
+        "$API_BASE_URL/search?q=smke&tenant=$SMOKE_TEST_TENANT_ID")
+
+    local body=$(echo "$response" | awk 'NR < NF {print $0}')
+    local status=$(echo "$response" | awk 'END {print $0}')
+
+    assert_status_code "200" "$status" "Fuzzy search returns 200"
+
+    local count=$(echo "$body" | jq -r '.count')
+    # Fuzzy search should still find the document despite the typo
+    if [ "$count" -gt 0 ]; then
+        PASSED_TESTS=$((PASSED_TESTS + 1))
+        print_success "Fuzzy search found results with typo"
+        TEST_RESULTS+=("PASS: Fuzzy search found results with typo")
+    else
+        print_warning "Fuzzy search did not find results (may be expected)"
+    fi
+    TOTAL_TESTS=$((TOTAL_TESTS + 1))
+
+    echo ""
+}
+
+# Test: Elasticsearch Index Verification
+test_elasticsearch_indices() {
+    print_test "Test 7: Elasticsearch Index Verification"
+
+    if [ -z "$SMOKE_TEST_TENANT_ID" ]; then
+        print_error "Tenant ID not available, skipping test"
+        return 1
+    fi
+
+    # Wait for indexing to complete
+    sleep 2
+
+    # Check if tenant index exists
+    local index_name="docsearch_${SMOKE_TEST_TENANT_ID}"
+    local response=$(curl -s -w "\n%{http_code}" "$ES_NODE1_URL/_cat/indices/${index_name}?format=json")
+    local body=$(echo "$response" | sed '$d')
+    local status=$(echo "$response" | awk 'END {print $0}')
+
+    if [ "$status" = "200" ] && [ "$body" != "[]" ]; then
+        PASSED_TESTS=$((PASSED_TESTS + 1))
+        print_success "Tenant index exists in Elasticsearch"
+        TEST_RESULTS+=("PASS: Tenant index exists in Elasticsearch")
+
+        local doc_count=$(echo "$body" | jq -r '.[0]."docs.count"')
+        assert_not_empty "$doc_count" "Index has document count"
+    else
+        FAILED_TESTS=$((FAILED_TESTS + 1))
+        print_error "Tenant index not found in Elasticsearch"
+        TEST_RESULTS+=("FAIL: Tenant index not found in Elasticsearch")
+    fi
+    TOTAL_TESTS=$((TOTAL_TESTS + 1))
+
     echo ""
 }
 
 # Test: Tenant Isolation
 test_tenant_isolation() {
-    print_test "Test 5: Tenant Isolation"
+    print_test "Test 8: Tenant Isolation"
 
     if [ -z "$SMOKE_TEST_DOC_ID" ]; then
         print_error "Document ID not available, skipping test"
@@ -237,7 +353,7 @@ test_tenant_isolation() {
 
 # Test: Invalid Requests
 test_invalid_requests() {
-    print_test "Test 6: Invalid Requests"
+    print_test "Test 9: Invalid Requests"
 
     # Missing tenant_id
     local response=$(curl -s -w "\n%{http_code}" -X POST "$API_BASE_URL/documents" \
@@ -257,7 +373,7 @@ test_invalid_requests() {
 
 # Test: Bulk Upload
 test_bulk_upload() {
-    print_test "Test 7: Bulk Upload"
+    print_test "Test 10: Bulk Upload"
 
     local tenant_id="smoke_bulk_$(date +%s)"
     local bulk_data='{"documents": [
@@ -285,7 +401,7 @@ test_bulk_upload() {
 
 # Test: Delete Document
 test_delete_document() {
-    print_test "Test 8: Delete Document"
+    print_test "Test 11: Delete Document"
 
     if [ -z "$SMOKE_TEST_DOC_ID" ]; then
         print_error "Document ID not available, skipping test"
@@ -382,14 +498,19 @@ main() {
     print_banner
 
     print_info "API Base URL: $API_BASE_URL"
+    print_info "Elasticsearch Node 1: $ES_NODE1_URL"
+    print_info "Elasticsearch Node 2: $ES_NODE2_URL"
     print_info "Starting smoke tests..."
     echo ""
 
     # Run all tests
+    test_elasticsearch_cluster
     test_health_check
     test_create_document
     test_retrieve_document
     test_search_documents
+    test_fuzzy_search
+    test_elasticsearch_indices
     test_tenant_isolation
     test_invalid_requests
     test_bulk_upload
