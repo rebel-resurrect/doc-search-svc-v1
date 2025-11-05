@@ -36,7 +36,7 @@ gem "thruster", require: false
 # gem "rack-cors"
 
 # Elasticsearch for advanced search capabilities
-gem "elasticsearch", "~> 8.11"
+gem "elasticsearch", "~> 8.19"
 gem "elasticsearch-model", "~> 8.0"
 gem "elasticsearch-rails", "~> 8.0"
 
