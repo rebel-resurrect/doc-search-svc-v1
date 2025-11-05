@@ -96,10 +96,10 @@ GEM
     elastic-transport (8.4.1)
       faraday (< 3)
       multi_json
-    elasticsearch (8.19.1)
+    elasticsearch (8.19.2)
       elastic-transport (~> 8.3)
-      elasticsearch-api (= 8.19.1)
-    elasticsearch-api (8.19.1)
+      elasticsearch-api (= 8.19.2)
+    elasticsearch-api (8.19.2)
       multi_json
     elasticsearch-model (8.0.1)
       activesupport (> 3)
@@ -348,7 +348,7 @@ GEM
     unicode-display_width (3.2.0)
       unicode-emoji (~> 4.1)
     unicode-emoji (4.1.0)
-    uri (1.1.0)
+    uri (1.1.1)
     useragent (0.16.11)
     websocket-driver (0.8.0)
       base64
@@ -371,7 +371,7 @@ DEPENDENCIES
   bootsnap
   brakeman
   debug
-  elasticsearch (~> 8.11)
+  elasticsearch (~> 8.19)
   elasticsearch-model (~> 8.0)
   elasticsearch-rails (~> 8.0)
   factory_bot_rails (~> 6.4)
